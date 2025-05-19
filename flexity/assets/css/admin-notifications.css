@@ -1,0 +1,38 @@
+/* Custom for notifications */
+.notification-unread {
+    font-weight: bold;
+    position: relative;
+}
+
+.notification-unread::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background-color: #ff4d4d;
+    border-radius: 50%;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.btn-read {
+    background-color: #f39c12;
+}
+
+.btn-read:hover {
+    opacity: 0.8;
+    transform: translateY(-2px);
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+}
+
+.bulk-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
