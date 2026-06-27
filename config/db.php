@@ -1,8 +1,10 @@
 <?php
-$host = 'localhost';      // or your DB host
-$db   = 'my-gym';         // your database name
-$user = 'root';           // your DB username
-$pass = '';               // your DB password
+// Reads from environment variables if set (e.g. when running in Docker),
+// otherwise falls back to the original XAMPP defaults below.
+$host = getenv('DB_HOST') ?: 'localhost';      // or your DB host
+$db   = getenv('DB_NAME') ?: 'my-gym';         // your database name
+$user = getenv('DB_USER') ?: 'root';           // your DB username
+$pass = getenv('DB_PASS') ?: '';               // your DB password
 $charset = 'utf8mb4';
 
 $dsn = "mysql:host=$host;dbname=$db;charset=$charset";

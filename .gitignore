@@ -1,4 +1,4 @@
-config.php
 .env
-/vendor/
 *.log
+/vendor/
+.DS_Store
