@@ -1,285 +1,114 @@
 <?php
-include "../config/db.php";
+require __DIR__ . '/layout.php';
+$upcomingSql = "datetime(c.date || ' ' || c.time) > " . NOW_WIB;
 
-// Initialize variables
-$error = "";
-$success = "";
-
-// Handle form submissions
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['action'])) {
-        if ($_POST['action'] === 'create' || $_POST['action'] === 'update') {
-            // Get form data
-            $class_name = htmlspecialchars($_POST['class_name']);
-            $description = htmlspecialchars($_POST['description']);
-            $date = $_POST['date'];
-            $time = $_POST['time'];
-            $trainer_id = $_POST['trainer_id'];
-            
-           
-                if ($_POST['action'] === 'create') {
-                    // Insert new class
-                    $stmt = $pdo->prepare("INSERT INTO classes (class_name, description, date, time, trainer_id) VALUES (?, ?, ?, ?, ?)");
-                    $stmt->execute([$class_name, $description, $date, $time, $trainer_id]);
-                    $success = "Class created successfully!";
-                } else {
-                    // Update existing class
-                    $id = $_POST['id'];
-                    $stmt = $pdo->prepare("UPDATE classes SET class_name = ?, description = ?, date = ?, time = ?, trainer_id = ? WHERE id = ?");
-                    $stmt->execute([$class_name, $description, $date, $time, $trainer_id, $id]);
-                    $success = "Class updated successfully!";
-                }
-        
-            }
-        } elseif ($_POST['action'] === 'delete' && isset($_POST['id'])) {
-            // Delete class
-            $id = $_POST['id'];
-            
-          
-                $stmt = $pdo->prepare("DELETE FROM classes WHERE id = ?");
-                $stmt->execute([$id]);
-                $success = "Class deleted successfully!";
-            } 
-        }
-    
-
-
-// Fetch trainers for select dropdown
-
-    $stmt = $pdo->prepare("SELECT id, name FROM trainers ORDER BY name");
-    $stmt->execute();
-    $trainers = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-
-// Fetch all classes with trainer names
-
-    $stmt = $pdo->prepare("SELECT c.*, t.name as trainer_name FROM classes c 
-                          LEFT JOIN trainers t ON c.trainer_id = t.id 
-                          ORDER BY c.date DESC, c.time ASC");
-    $stmt->execute();
-    $classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-
-
-// Check if edit mode
-$edit_mode = false;
-$edit_class = null;
-if (isset($_GET['action']) && $_GET['action'] === 'edit' && isset($_GET['id'])) {
-    $edit_mode = true;
-    $id = $_GET['id'];
-    
-    
-        $stmt = $pdo->prepare("SELECT * FROM classes WHERE id = ?");
-        $stmt->execute([$id]);
-        $edit_class = $stmt->fetch(PDO::FETCH_ASSOC);
-   
+function tell_booked($classId, $message) {
+    foreach (rows('SELECT user_id FROM class_bookings WHERE class_id = ?', [$classId]) as $b) notify($b['user_id'], $message);
 }
-?>
 
-<!DOCTYPE html>
-<html lang="en"> 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Flexity Admin - Classes</title>
-    <link rel="stylesheet" href="../assets/css/admin-common.css">
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $do = post('do'); $id = (int)post('id');
+    $old = $id ? row('SELECT * FROM classes WHERE id = ?', [$id]) : null;
+    if ($id && !$old) done(false, 'That class no longer exists.', 'admin_classes.php');
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
-</head>
-<body>
-    <!-- Sidebar -->
-    <div class="sidebar">
-        <div class="sidebar-logo">
-            <h1 class="logo"><img src="../assets/images/logo/flexity-light.png" alt="Flexity" style="height:28px;width:auto;max-width:100%;vertical-align:middle"></h1>
-        </div>
-        <ul class="sidebar-menu">
-            <li><a href="admin_dashboard.php"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a></li>
-            <li><a href="admin_users.php"><i class="fas fa-users"></i> <span>Users</span></a></li>
-            <li><a href="admin_classes.php" class="active"><i class="fas fa-calendar-alt"></i> <span>Classes</span></a></li>
-            <li><a href="admin_trainers.php"><i class="fas fa-user-tie"></i> <span>Trainers</span></a></li>
-            <li><a href="admin_notifications.php"><i class="fas fa-bell"></i> <span>Notifications</span></a></li>
-            <li><a href="admin_payments.php"><i class="fas fa-credit-card"></i> <span>Payments</span></a></li>
-            <li><a href="../auth/admin-logout.php"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></a></li>
-        </ul>
-    </div>
+    if ($do === 'delete' && $old) {
+        $isUpcoming = val("SELECT 1 FROM classes c WHERE c.id = ? AND $upcomingSql", [$id]);
+        if ($isUpcoming) tell_booked($id, "{$old['class_name']} on " . day($old['date'], 'j F') . ' has been cancelled.');
+        rows('DELETE FROM classes WHERE id = ?', [$id]);
+        done(true, 'Class cancelled.' . ($isUpcoming ? ' Booked members were told.' : ''), 'admin_classes.php');
+    }
+    if ($do === 'unbook' && $old) {
+        $b = row('SELECT * FROM class_bookings WHERE id = ? AND class_id = ?', [post('booking'), $id]);
+        if ($b) {
+            rows('DELETE FROM class_bookings WHERE id = ?', [$b['id']]);
+            notify($b['user_id'], "Your booking for {$old['class_name']} on " . day($old['date'], 'j F') . ' was cancelled by the gym.');
+        }
+        done(true, 'Booking removed.', "admin_classes.php?roster=$id");
+    }
+    if ($do === 'save') {
+        $name = post('class_name'); $desc = post('description'); $date = post('date'); $time = post('time');
+        $trainer = (int)post('trainer_id');
+        $weeks = $id ? 1 : max(1, min(12, (int)post('weeks')));
+        $back = $id ? "admin_classes.php?edit=$id" : 'admin_classes.php?new=1';
+        $at = DateTime::createFromFormat('Y-m-d H:i', "$date " . substr($time, 0, 5));
+        if ($name === '' || mb_strlen($name) > 150) done(false, 'Enter a class name (150 characters at most).', $back);
+        if (!$at) done(false, 'Choose a valid date and time.', $back);
+        if ($at <= new DateTime()) done(false, 'Choose a date and time in the future.', $back);
+        if (!val('SELECT 1 FROM trainers WHERE id = ?', [$trainer])) done(false, 'Choose a trainer.', $back);
+        $dates = [];
+        for ($w = 0; $w < $weeks; $w++) {
+            $d = date('Y-m-d', strtotime("$date +$w weeks"));
+            if (val('SELECT 1 FROM classes WHERE trainer_id = ? AND date = ? AND substr(time, 1, 5) = ? AND id <> ?', [$trainer, $d, $at->format('H:i'), $id]))
+                done(false, 'That trainer already has a class at ' . $at->format('H:i') . ' on ' . day($d, 'j F') . '.', $back);
+            $dates[] = $d;
+        }
+        $t = $at->format('H:i:s');
+        if ($id) {
+            rows('UPDATE classes SET class_name = ?, description = ?, date = ?, time = ?, trainer_id = ? WHERE id = ?', [$name, $desc, $date, $t, $trainer, $id]);
+            if ($old['date'] !== $date || substr($old['time'], 0, 5) !== $at->format('H:i'))
+                tell_booked($id, "$name has moved to " . day($date, 'l j F') . ' at ' . $at->format('H:i') . '.');
+            done(true, 'Class updated.', 'admin_classes.php');
+        }
+        foreach ($dates as $d) rows('INSERT INTO classes (class_name, description, date, time, trainer_id) VALUES (?, ?, ?, ?, ?)', [$name, $desc, $d, $t, $trainer]);
+        done(true, $weeks > 1 ? "Added $weeks weekly classes." : 'Class added.', 'admin_classes.php');
+    }
+    done(false, 'Unknown action.', 'admin_classes.php');
+}
 
-    <!-- Main Content -->
-    <div class="main-content">
-        <div class="topbar">
-            <h1 class="page-title">Manage Classes</h1>
-            <div class="admin-profile">
-                <div class="admin-avatar">A</div>
-                <div class="admin-info">
-                    <strong>Admin</strong>
-                </div>
-            </div>
-        </div>
+if (isset($_GET['new']) || isset($_GET['edit'])) {
+    $c = isset($_GET['edit']) ? row('SELECT * FROM classes WHERE id = ?', [$_GET['edit']]) : null;
+    $trainers = rows('SELECT * FROM trainers ORDER BY name');
+    page_start('classes', $c ? 'Edit class' : 'Add a class'); ?>
+    <form class="box" method="post" style="max-width:720px"><?= token() ?><input type="hidden" name="id" value="<?= $c['id'] ?? 0 ?>">
+      <div class="fields">
+        <label>Class name<input name="class_name" maxlength="150" value="<?= e($c['class_name'] ?? '') ?>" required></label>
+        <label>Trainer<select name="trainer_id" required><option value="">Choose a trainer</option><?php foreach ($trainers as $t): ?><option value="<?= $t['id'] ?>" <?= ($c['trainer_id'] ?? 0) == $t['id'] ? 'selected' : '' ?>><?= e($t['name']) ?></option><?php endforeach; ?></select></label>
+        <label>Date<input type="date" name="date" min="<?= date('Y-m-d') ?>" value="<?= e($c['date'] ?? '') ?>" required></label>
+        <label>Time<input type="time" name="time" value="<?= e(substr($c['time'] ?? '', 0, 5)) ?>" required></label>
+        <?php if (!$c): ?><label>Repeat weekly<select name="weeks"><option value="1">Just once</option><option value="4">For 4 weeks</option><option value="8">For 8 weeks</option><option value="12">For 12 weeks</option></select></label><?php endif; ?>
+        <label class="wide">Description<textarea name="description" rows="3" maxlength="500"><?= e($c['description'] ?? '') ?></textarea></label>
+      </div>
+      <div class="actions"><a class="btn line" href="admin_classes.php">Cancel</a><button class="btn" name="do" value="save">Save class</button></div>
+    </form>
+    <?php page_end(); exit;
+}
 
-        <?php if (!empty($error)): ?>
-            <div class="alert alert-danger"><?php echo $error; ?></div>
-        <?php endif; ?>
-        
-        <?php if (!empty($success)): ?>
-            <div class="alert alert-success"><?php echo $success; ?></div>
-        <?php endif; ?>
+$base = "SELECT c.*, t.name AS trainer, (SELECT COUNT(*) FROM class_bookings b WHERE b.class_id = c.id) AS booked
+    FROM classes c LEFT JOIN trainers t ON t.id = c.trainer_id WHERE ";
 
-        <!-- Class Form -->
-        <div class="data-card">
-            <div class="data-card-header">
-                <h2 class="data-card-title"><?php echo $edit_mode ? 'Edit Class' : 'Add New Class'; ?></h2>
-                <?php if ($edit_mode): ?>
-                    <div class="data-card-action">
-                        <a href="admin_classes.php">Cancel Editing</a>
-                    </div>
-                <?php endif; ?>
-            </div>
-            <form method="POST" action="admin_classes.php">
-                <input type="hidden" name="action" value="<?php echo $edit_mode ? 'update' : 'create'; ?>">
-                <?php if ($edit_mode): ?>
-                    <input type="hidden" name="id" value="<?php echo $edit_class['id']; ?>">
-                <?php endif; ?>
-                
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="class_name">Class Name</label>
-                        <input type="text" id="class_name" name="class_name" class="form-control" value="<?php echo $edit_mode ? $edit_class['class_name'] : ''; ?>" required>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="trainer_id">Trainer</label>
-                        <select id="trainer_id" name="trainer_id" class="form-control" required>
-                            <option value="">Select Trainer</option>
-                            <?php foreach ($trainers as $trainer): ?>
-                                <option value="<?php echo $trainer['id']; ?>" <?php echo ($edit_mode && $edit_class['trainer_id'] == $trainer['id']) ? 'selected' : ''; ?>>
-                                    <?php echo $trainer['name']; ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="date">Date</label>
-                        <input type="date" id="date" name="date" class="form-control" value="<?php echo $edit_mode ? $edit_class['date'] : ''; ?>" required>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="time">Time</label>
-                        <input type="time" id="time" name="time" class="form-control" value="<?php echo $edit_mode ? $edit_class['time'] : ''; ?>" required>
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label for="description">Description</label>
-                    <textarea id="description" name="description" class="form-control" rows="4"><?php echo $edit_mode ? $edit_class['description'] : ''; ?></textarea>
-                </div>
-                
-                <div class="form-buttons">
-                    <button type="submit" class="btn btn-primary">
-                        <?php echo $edit_mode ? 'Update Class' : 'Add Class'; ?>
-                    </button>
-                </div>
-            </form>
-        </div>
+if (isset($_GET['roster'])) {
+    $c = row($base . 'c.id = ?', [$_GET['roster']]);
+    if (!$c) done(false, 'That class no longer exists.', 'admin_classes.php');
+    $who = rows('SELECT b.id, u.id AS uid, u.name, u.email FROM class_bookings b JOIN users u ON u.id = b.user_id WHERE b.class_id = ? ORDER BY u.name', [$c['id']]);
+    $hidden = token() . '<input type="hidden" name="id" value="' . $c['id'] . '">';
+    page_start('classes', $c['class_name'], '<a class="btn line" href="admin_classes.php">All classes</a>'); ?>
+    <section class="box" style="max-width:720px">
+      <div class="head"><p><b><?= day($c['date'], 'l j F') ?> at <?= day($c['time'], 'H:i') ?></b><br><span class="sub">With <?= e($c['trainer'] ?: 'no trainer yet') ?></span></p><?= seats($c['booked']) ?></div>
+      <?php foreach ($who as $w): ?><div class="row"><a class="grow" href="admin_users.php?view=<?= $w['uid'] ?>"><strong><?= e($w['name']) ?></strong><span class="sub small"><?= e($w['email']) ?></span></a>
+        <form method="post" data-ask="Remove <?= e($w['name']) ?> from this class?" data-yes="Remove"><?= $hidden ?><input type="hidden" name="booking" value="<?= $w['id'] ?>"><button class="btn line sm" name="do" value="unbook">Remove</button></form></div>
+      <?php endforeach; if (!$who): ?><p class="empty">No one has booked yet.</p><?php endif; ?>
+    </section>
+    <?php page_end(); exit;
+}
 
-        <!-- Classes List -->
-        <div class="data-card">
-            <div class="data-card-header">
-                <h2 class="data-card-title">All Classes</h2>
-            </div>
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Class Name</th>
-                        <th>Date</th>
-                        <th>Time</th>
-                        <th>Trainer</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (count($classes) > 0): ?>
-                        <?php foreach ($classes as $class): ?>
-                            <tr>
-                                <td><?php echo $class['id']; ?></td>
-                                <td><?php echo $class['class_name']; ?></td>
-                                <td><?php echo date('M d, Y', strtotime($class['date'])); ?></td>
-                                <td><?php echo date('h:i A', strtotime($class['time'])); ?></td>
-                                <td><?php echo $class['trainer_name']; ?></td>
-                                <td>
-                                    <div class="action-buttons">
-                                        <a href="admin_classes.php?action=edit&id=<?php echo $class['id']; ?>" class="btn-edit">
-                                            <i class="fas fa-edit"></i> Edit
-                                        </a>
-                                        <button class="btn-delete" onclick="confirmDelete(<?php echo $class['id']; ?>)">
-                                            <i class="fas fa-trash"></i> Delete
-                                        </button>
-                                        <button class="btn-view" onclick="viewClassDetails(<?php echo $class['id']; ?>, '<?php echo htmlspecialchars($class['class_name'], ENT_QUOTES); ?>', '<?php echo htmlspecialchars($class['description'], ENT_QUOTES); ?>', '<?php echo date('M d, Y', strtotime($class['date'])); ?>', '<?php echo date('h:i A', strtotime($class['time'])); ?>', '<?php echo htmlspecialchars($class['trainer_name'], ENT_QUOTES); ?>')">
-                                            <i class="fas fa-eye"></i> View
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="6" style="text-align: center;">No classes found</td>
-                        </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- Delete Confirmation Modal -->
-    <div id="deleteModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title">Confirm Deletion</h2>
-                <button class="close-modal" onclick="closeDeleteModal()">&times;</button>
-            </div>
-            <p>Are you sure you want to delete this class? This action cannot be undone.</p>
-            <div class="form-buttons" style="margin-top: 20px;">
-                <form method="POST" action="admin_classes.php" id="deleteForm">
-                    <input type="hidden" name="action" value="delete">
-                    <input type="hidden" name="id" id="deleteClassId">
-                    <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Delete</button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- View Class Details Modal -->
-    <div id="viewModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="viewClassTitle"></h2>
-                <button class="close-modal" onclick="closeViewModal()">&times;</button>
-            </div>
-            <div class="form-group">
-                <label>Description</label>
-                <p id="viewClassDescription" style="padding: 10px; background-color: #2a2a2a; border-radius: 5px;"></p>
-            </div>
-            <div class="form-grid">
-                <div class="form-group">
-                    <label>Date</label>
-                    <p id="viewClassDate" style="padding: 10px; background-color: #2a2a2a; border-radius: 5px;"></p>
-                </div>
-                <div class="form-group">
-                    <label>Time</label>
-                    <p id="viewClassTime" style="padding: 10px; background-color: #2a2a2a; border-radius: 5px;"></p>
-                </div>
-                <div class="form-group">
-                    <label>Trainer</label>
-                    <p id="viewClassTrainer" style="padding: 10px; background-color: #2a2a2a; border-radius: 5px;"></p>
-                </div>
-            </div>
-            <div class="form-buttons" style="margin-top: 20px;">
-                <button type="button" class="btn btn-secondary" onclick="closeViewModal()">Close</button>
-            </div>
-        </div>
-    </div>
-
-   <script src="../assets/js/admin-common.js"></script>
+$past = ($_GET['when'] ?? '') === 'past';
+$list = rows($base . ($past ? "NOT ($upcomingSql) ORDER BY c.date DESC, c.time DESC LIMIT 60" : "$upcomingSql ORDER BY c.date, c.time"));
+$days = [];
+foreach ($list as $c) $days[$c['date']][] = $c;
+page_start('classes', 'Classes', '<a class="btn" href="admin_classes.php?new=1">Add class</a>'); ?>
+<nav class="tabs" style="margin-bottom:16px"><a href="admin_classes.php" class="<?= $past ? '' : 'on' ?>">Upcoming</a><a href="?when=past" class="<?= $past ? 'on' : '' ?>">Past</a></nav>
+<?php foreach ($days as $date => $classes): ?>
+  <section class="box"><h2><?= day($date, 'l j F') ?></h2>
+    <?php foreach ($classes as $c): ?>
+      <div class="row" style="margin-top:8px">
+        <span class="when"><?= day($c['time'], 'H:i') ?></span>
+        <span class="grow"><strong><?= e($c['class_name']) ?></strong><span class="sub small"><?= e($c['trainer'] ?: 'No trainer yet') ?></span></span>
+        <?= seats($c['booked']) ?>
+        <span class="actions"><a class="btn line sm" href="?roster=<?= $c['id'] ?>">Who’s coming</a>
+          <?php if (!$past): ?><a class="btn line sm" href="?edit=<?= $c['id'] ?>">Edit</a>
+          <form method="post" data-ask="Cancel <?= e($c['class_name']) ?> on <?= day($c['date'], 'j F') ?>? <?= $c['booked'] ?> booked members will be told." data-yes="Cancel class"><?= token() ?><input type="hidden" name="id" value="<?= $c['id'] ?>"><button class="btn line sm" name="do" value="delete">Cancel class</button></form><?php endif; ?></span>
+      </div>
+    <?php endforeach; ?>
+  </section>
+<?php endforeach; if (!$days): ?><section class="box"><p class="sub"><?= $past ? 'No past classes.' : 'No upcoming classes. Use Add class to schedule one.' ?></p></section><?php endif; ?>
+<?php page_end();
