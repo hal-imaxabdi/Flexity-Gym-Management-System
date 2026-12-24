@@ -15,7 +15,7 @@ if (isset($_POST['book_class'])) {
     $check = $pdo->prepare("SELECT * FROM class_bookings WHERE user_id = ? AND class_id = ?");
     $check->execute([$user_id, $class_id]);
     
-    if ($check->rowCount() === 0) {
+    if (!$check->fetch()) {
         $stmt = $pdo->prepare("INSERT INTO class_bookings (user_id, class_id) VALUES (?, ?)");
         if ($stmt->execute([$user_id, $class_id])) {
             $message = "Class booked successfully!";
@@ -104,6 +104,7 @@ $first_name = explode(' ', $user['name'])[0] ?? 'Member';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
      <title>Book a Class | Flexity Gym</title>
     <link rel="stylesheet" href="../assets/css/book-class.css">
+<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
 </head>
 <body>
     

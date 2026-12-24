@@ -94,12 +94,13 @@ $growth_percentage = ($last_month_signups > 0)
     <link rel="stylesheet" href="../assets/css/admin-common.css">
     <link rel="stylesheet" href="../assets/css/admin_dashbboard.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
 </head> 
 <body>
     <!-- Sidebar -->
     <div class="sidebar">
         <div class="sidebar-logo">
-            <h1 class="logo">Flex<span>ity</span></h1>
+            <h1 class="logo"><img src="../assets/images/logo/flexity-light.png" alt="Flexity" style="height:28px;width:auto;max-width:100%;vertical-align:middle"></h1>
         </div>
         <ul class="sidebar-menu">
             <li><a href="admin_dashboard.php" class="active"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a></li>
@@ -155,7 +156,7 @@ $growth_percentage = ($last_month_signups > 0)
                         <i class="fas fa-dollar-sign"></i>
                     </div>
                 </div>
-                <div class="stat-card-value">$<?php echo number_format($monthly_revenue, 2); ?></div>
+                <div class="stat-card-value"><?php echo rupiah($monthly_revenue); ?></div>
                 <div class="stat-card-desc">Revenue this month</div>
             </div>
             
@@ -294,7 +295,7 @@ $growth_percentage = ($last_month_signups > 0)
                         <?php foreach ($recent_payments as $payment): ?>
                             <tr>
                                 <td><?php echo $payment['user_name']; ?></td>
-                                <td>$<?php echo number_format($payment['amount'], 2); ?></td>
+                                <td><?php echo rupiah($payment['amount']); ?></td>
                                 <td><?php echo date('M d, Y', strtotime($payment['date'])); ?></td>
                                 <td>
                                     <?php if ($payment['status'] == 'paid'): ?>

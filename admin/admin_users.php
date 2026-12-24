@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
             $stmt->execute([$email]);
-            if ($stmt->rowCount() > 0) {
+            if ($stmt->fetch()) {
                 $error_message = "Email already exists";
             } else {
                 $hashed_password = password_hash($password, PASSWORD_DEFAULT);
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? AND id != ?");
             $stmt->execute([$email, $user_id]);
-            if ($stmt->rowCount() > 0) {
+            if ($stmt->fetch()) {
                 $error_message = "Email already exists";
             } else {
                 $query = "UPDATE users SET name = ?, email = ?, role = ?" . (!empty($_POST['password']) ? ", password = ?" : "") . " WHERE id = ?";
@@ -130,10 +130,11 @@ function renderFormFields($edit_user = null, $action = 'add') {
     <link rel="stylesheet" href="../assets/css/admin-users.css">
     <link rel="stylesheet" href="../assets/css/admin-common.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
 </head>
 <body>
     <div class="sidebar">
-        <div class="sidebar-logo"><h1 class="logo">Flex<span>ity</span></h1></div>
+        <div class="sidebar-logo"><h1 class="logo"><img src="../assets/images/logo/flexity-light.png" alt="Flexity" style="height:28px;width:auto;max-width:100%;vertical-align:middle"></h1></div>
         <ul class="sidebar-menu">
             <li><a href="admin_dashboard.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
             <li><a href="admin_users.php" class="active"><i class="fas fa-users"></i> Users</a></li>
@@ -234,7 +235,7 @@ function renderFormFields($edit_user = null, $action = 'add') {
                                 <?php foreach ($payments as $payment): ?>
                                 <tr>
                                     <td><?php echo date('M d, Y', strtotime($payment['date'])); ?></td>
-                                    <td>$<?php echo number_format($payment['amount'], 2); ?></td>
+                                    <td><?php echo rupiah($payment['amount']); ?></td>
                                     <td><?php echo $payment['description'] ? htmlspecialchars($payment['description']) : 'Membership payment'; ?></td>
                                     <td><?php echo $payment['status'] == 'paid' ? '<span class="badge badge-success">Paid</span>' : ($payment['status'] == 'pending' ? '<span class="badge badge-warning">Pending</span>' : '<span class="badge badge-danger">Failed</span>'); ?></td>
                                 </tr>

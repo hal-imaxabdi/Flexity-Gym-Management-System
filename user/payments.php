@@ -147,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['make_payment'])) {
             $create_payment->execute([$user_id, $payment_amount, $payment_description]);
             
             // Create notification
-            $notification_message = "Your payment of $" . number_format($payment_amount, 2) . " for {$payment_description} has been processed successfully.";
+            $notification_message = "Your payment of " . rupiah($payment_amount) . " for {$payment_description} has been processed successfully.";
             $create_notification = $pdo->prepare("
                 INSERT INTO notifications 
                 (user_id, message, is_read, created_at) 
@@ -186,6 +186,7 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Payments | Flexity Gym</title>
     <link rel="stylesheet" href="../assets/css/payments.css">  
+<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
 </head>
 <body>
      <!-- Main Content -->
@@ -244,7 +245,7 @@ try {
                                     <div class="membership-plan" data-id="<?= $type['id'] ?>">
                                         <div class="plan-header">
                                             <div class="plan-name"><?= htmlspecialchars($type['name']) ?></div>
-                                            <div class="plan-price">$<?= number_format($type['price'], 2) ?></div>
+                                            <div class="plan-price"><?= rupiah($type['price']) ?></div>
                                         </div>
                                         <div class="plan-duration"><?= $type['duration_months'] ?> Month<?= $type['duration_months'] > 1 ? 's' : '' ?></div>
                                         <div class="plan-benefits"><?= nl2br(htmlspecialchars($type['benefits'])) ?></div>
@@ -283,7 +284,7 @@ try {
                             <h3>Make a Payment</h3>
                             <form method="POST" action="" id="payment-form">
                                 <div class="form-group">
-                                    <label for="payment_amount">Amount ($)</label>
+                                    <label for="payment_amount">Amount (Rp)</label>
                                     <input type="number" id="payment_amount" name="payment_amount" step="0.01" min="0.01" required>
                                 </div>
                                 
@@ -348,7 +349,7 @@ try {
                                     }
                                     ?>
                                 </td>
-                                <td class="payment-amount">$<?= number_format($payment['amount'], 2) ?></td>
+                                <td class="payment-amount"><?= rupiah($payment['amount']) ?></td>
                                 <td>
                                     <span class="payment-status status-<?= strtolower($payment['status']) ?>">
                                         <?= ucfirst($payment['status']) ?>
@@ -373,4 +374,4 @@ try {
 <?php
 // Include footer
 include '../user/footer.php';
-?> 
+?>

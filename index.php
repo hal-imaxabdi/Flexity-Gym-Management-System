@@ -1,139 +1,89 @@
-<?php include "config/db.php";?>
+<?php
+include 'config/db.php';
+$plans = $pdo->query('SELECT * FROM membership_types ORDER BY price')->fetchAll();
+$e = fn($v) => htmlspecialchars((string)$v);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Flexity - Premium Gym System</title>
-   
-    <link rel="stylesheet" href="assets/css/index.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexity Gym</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:#0b0b0b;color:#fff;font:16px/1.65 'Plus Jakarta Sans',sans-serif}
+a{color:inherit;text-decoration:none}
+h1,h2{font-weight:800;letter-spacing:-.03em;line-height:1.08}
+h1{font-size:clamp(42px,6.5vw,88px)}
+h2{font-size:clamp(32px,4vw,52px);margin-bottom:20px}
+.bg{position:fixed;inset:0;z-index:-1;transform-origin:52% 38%;background:center/cover #222;opacity:0}
+nav{position:fixed;inset:0 0 auto;z-index:2;display:flex;gap:28px;align-items:center;padding:18px 6vw;background:linear-gradient(#000c,#0000)}
+.logo{font-size:24px;font-weight:800;margin-right:auto}.logo b{color:#e11d2a}
+.btn{display:inline-block;padding:13px 26px;border-radius:8px;border:1.5px solid #e11d2a;font-weight:600;text-align:center}
+.red,.btn:hover{background:#e11d2a}
+section{min-height:130vh;padding:100px 6vw 60px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;background:linear-gradient(90deg,#000c,#0005 55%,#0000)}
+p.lead{max-width:44ch;margin:18px 0 28px;font-size:18px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;width:100%}
+.plan{background:#0d0d0df2;border-radius:12px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.price{font-size:30px;font-weight:800;color:#ff4450}.plan p{flex:1;color:#bbb}
+@media(max-width:700px){nav .hide{display:none}}
+</style>
+<link rel="icon" type="image/png" href="assets/images/logo/favicon.png">
 </head>
 <body>
-    <!-- Navigation -->
-    <nav id="navbar">
-        <div class="logo"><span>Flex</span>ity</div>
-        </div>
-    </nav>
-
-    <!-- Hero Section -->
-    <section class="hero">
-        <div class="shapes">
-            <div class="shape"></div>
-            <div class="shape"></div>
-            <div class="shape"></div>
-            <div class="shape"></div>
-        </div>
-        
-        <div class="hero-content">
-            <h1 class="hero-title">Revolutionize Your <br> Gym Experience</h1>
-            <p class="hero-subtitle">Elevate Your Strength, Embrace Your Potential, and Unleash the Power Within.</p>
-            <div class="hero-buttons">
-                <a href="auth/login.php" class="btn btn-primary">Get Started</a>
-                <a href="#features" class="btn btn-secondary">Explore Features</a>
-            </div>
-        </div>
-    </section>
-
-    <!-- Features Section -->
-<section class="features" id="features">
-    <h2 class="section-title">Powerful Features</h2>
-    <div class="feature-grid">
-        <div class="feature-card">
-            <div class="feature-icon">👤</div>
-            <h3 class="feature-title">Membership Management</h3>
-            <p class="feature-description">Choose from Basic, Standard, Premium or Annual plans with unique benefits tailored to your fitness goals.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon">📅</div>
-            <h3 class="feature-title">Class Booking System</h3>
-            <p class="feature-description">Browse and book a variety of classes including Yoga, HIIT Cardio, Boxing, and Weight Training with our experienced trainers.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon">💰</div>
-            <h3 class="feature-title">Secure Payment Processing</h3>
-            <p class="feature-description">Track your payment history, manage subscriptions, and enjoy seamless transactions with our secure payment system.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon">📈</div>
-            <h3 class="feature-title">Health Statistics Tracking</h3>
-            <p class="feature-description">Monitor your weight, BMI, heart rate and other health metrics to track your progress over time.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon">👨‍🏫</div>
-            <h3 class="feature-title">Expert Trainer Access</h3>
-            <p class="feature-description">Train with specialists in Strength Training, Yoga & Flexibility, and Boxing & Cardio through scheduled classes or personal sessions.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-icon">🔔</div>
-            <h3 class="feature-title">Real-time Notifications</h3>
-            <p class="feature-description">Stay updated with important gym announcements, membership updates, and class reminders through our notification system.</p>
-        </div>
-    </div>
+<?php $photos = glob(__DIR__ . '/assets/images/gym/*.jpg'); ?>
+<?php foreach ($photos as $photo): ?>
+<div class="bg" style="background-image:url('assets/images/gym/<?= rawurlencode(basename($photo)) ?>')"></div>
+<?php endforeach ?>
+<nav>
+  <a class="logo" href="index.php"><img src="assets/images/logo/flexity-light.png" alt="Flexity" style="height:28px;width:auto;max-width:100%;vertical-align:middle"></a>
+  <a class="hide" href="#plans">Membership</a>
+  <a href="auth/login.php">Log in</a>
+  <a class="btn red" href="auth/register.php">Join now</a>
+</nav>
+<section>
+  <h1>Your strongest<br>year starts here.</h1>
+  <p class="lead">A bright, fully equipped gym with coached classes and simple monthly membership.</p>
+  <a class="btn red" href="#plans">See membership prices</a>
 </section>
-    <!-- Call to Action -->
-    <section class="cta" id="cta">
-        <div class="cta-content">
-            <h2 class="cta-title">Ready to Transform Your Gym?</h2>
-            <p class="cta-subtitle">Join thousands of fitness businesses that trust Flexity to manage their operations.</p>
-            <a href="auth/register.php" class="btn btn-primary">Start Free Trial</a>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer>
-        <div class="footer-content">
-            <div class="footer-logo"><span>Flexity</span></div>
-            <p class="copyright">© 2025 Flexity. All rights reserved.</p>
-        </div>
-    </footer>
-
-    <script>
-        // Navbar scroll effect
-        window.addEventListener('scroll', function() {
-            const navbar = document.getElementById('navbar');
-            if (window.scrollY > 50) {
-                navbar.classList.add('nav-scrolled');
-            } else {
-                navbar.classList.remove('nav-scrolled');
-            }
-        });
-        
-        // Feature cards animation
-        const featureCards = document.querySelectorAll('.feature-card');
-        
-        const observerOptions = {
-            threshold: 0.2
-        };
-        
-        const observer = new IntersectionObserver(function(entries, observer) {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.animation = 'fadeInUp 1s forwards';
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, observerOptions);
-        
-        featureCards.forEach(card => {
-            observer.observe(card);
-        });
-       
-        // Smooth scrolling for anchor links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function(e) {
-                e.preventDefault();
-                
-                const targetId = this.getAttribute('href');
-                if (targetId === '#') return;
-                
-                const targetElement = document.querySelector(targetId);
-                if (targetElement) {
-                    targetElement.scrollIntoView({
-                        behavior: 'smooth'
-                    });
-                }
-            });
-        });
-    </script>
+<section>
+  <h2>Room to train</h2>
+  <p class="lead">Free weights, racks and cardio, with trainers for strength, boxing, yoga and spin.</p>
+</section>
+<section id="plans">
+  <h2>Membership</h2>
+  <div class="plans">
+  <?php foreach ($plans as $p): ?>
+    <article class="plan">
+      <h3><?= $e($p['name']) ?></h3>
+      <div class="price"><?= rupiah($p['price']) ?></div>
+      <small>per <?= $p['duration_months'] == 1 ? 'month' : $e($p['duration_months']) . ' months' ?></small>
+      <p><?= $e($p['benefits']) ?></p>
+      <a class="btn" href="auth/register.php">Choose <?= $e($p['name']) ?></a>
+    </article>
+  <?php endforeach ?>
+  </div>
+</section>
+<script>
+const layers = document.querySelectorAll('.bg');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fly() {
+  const p = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const t = p * (layers.length - 1);
+  layers.forEach((el, i) => {
+    const d = t - i; // 0 when this photo is current
+    el.style.opacity = d < 0 ? Math.max(0, 1 + d) : 1;
+    const zoom = layers.length === 1 ? 1 + p * 0.6 : 1.05 + Math.max(0, d + 1) * 0.18;
+    if (!still) el.style.transform = `scale(${zoom})`;
+  });
+}
+addEventListener('scroll', fly, { passive: true });
+addEventListener('resize', fly);
+fly();
+</script>
 </body>
 </html>
+<!--Email: test_user_02@flexitytest.com
+Password: Test123! -->

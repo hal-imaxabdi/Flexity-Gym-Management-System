@@ -46,7 +46,7 @@ footer {
  </style>
 <footer>
         <div class="footer-content">
-            <div class="footer-logo">Flex<span>ity</span></div>
+            <div class="footer-logo"><img src="../assets/images/logo/flexity-light.png" alt="Flexity" style="height:28px;width:auto;max-width:100%;vertical-align:middle"></div>
             <p class="copyright">&copy; <?= date('Y') ?> Flexity Gym. All rights reserved.</p>
         </div>
     </footer>

@@ -91,6 +91,7 @@ function formatTime($time) {
     <title>My Profile - Flexity</title>
     <link rel="stylesheet" href="../assets/css/profile.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
 </head>
 <body>
     <!-- Profile Container -->
@@ -165,7 +166,7 @@ function formatTime($time) {
                     </div>
                     <div class="info-item">
                         <div class="info-label">Price</div>
-                        <div class="info-value">$<?php echo number_format($membership['price'], 2); ?></div>
+                        <div class="info-value"><?php echo rupiah($membership['price']); ?></div>
                     </div>
                     <div class="info-item">
                         <div class="info-label">Start Date</div>
@@ -259,7 +260,7 @@ function formatTime($time) {
                         <?php foreach ($payments as $payment): ?>
                             <tr>
                                 <td><?php echo date('M d, Y', strtotime($payment['date'])); ?></td>
-                                <td>$<?php echo number_format($payment['amount'], 2); ?></td>
+                                <td><?php echo rupiah($payment['amount']); ?></td>
                                 <td>
                                     <?php 
                                     echo $payment['description'] 

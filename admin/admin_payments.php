@@ -103,12 +103,13 @@ $failed_count = $payment_stats_array['failed'] ?? 0;
     <link rel="stylesheet" href="../assets/css/admin_payments.css">
     <link rel="stylesheet" href="../assets/css/admin-common.css">
    
+<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
 </head> 
 <body>
     <!-- Sidebar -->
     <div class="sidebar">
         <div class="sidebar-logo">
-            <div class="logo">Flex<span>ity</span></div>
+            <div class="logo"><img src="../assets/images/logo/flexity-light.png" alt="Flexity" style="height:28px;width:auto;max-width:100%;vertical-align:middle"></div>
         </div>
         <ul class="sidebar-menu">
             <li><a href="../admin/admin_dashboard.php"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a></li>
@@ -158,7 +159,7 @@ $failed_count = $payment_stats_array['failed'] ?? 0;
                         <i class="fas fa-dollar-sign"></i>
                     </div>
                 </div>
-                <div class="stat-card-value">$<?php echo number_format($total_revenue, 2); ?></div>
+                <div class="stat-card-value"><?php echo rupiah($total_revenue); ?></div>
                 <div class="stat-card-desc">All time payment revenue</div>
             </div>
             <div class="stat-card">
@@ -220,7 +221,7 @@ $failed_count = $payment_stats_array['failed'] ?? 0;
                         <tr>
                             <td><?php echo $payment['id']; ?></td>
                             <td><?php echo htmlspecialchars($payment['user_name']); ?></td>
-                            <td>$<?php echo number_format($payment['amount'], 2); ?></td>
+                            <td><?php echo rupiah($payment['amount']); ?></td>
                             <td>
                                 <span class="table-status status-<?php echo $payment['status']; ?>">
                                     <?php echo ucfirst($payment['status']); ?>
@@ -270,7 +271,7 @@ $failed_count = $payment_stats_array['failed'] ?? 0;
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Amount ($)</label>
+                        <label class="form-label">Amount (Rp)</label>
                         <input type="number" name="amount" class="form-control" step="0.01" min="0" required>
                     </div>
                     <div class="form-group">
@@ -316,7 +317,7 @@ $failed_count = $payment_stats_array['failed'] ?? 0;
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Amount ($)</label>
+                        <label class="form-label">Amount (Rp)</label>
                         <input type="number" name="amount" class="form-control" step="0.01" min="0" value="<?php echo $payment_to_edit['amount']; ?>" required>
                     </div>
                     <div class="form-group">

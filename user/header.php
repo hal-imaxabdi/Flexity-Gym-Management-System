@@ -7,11 +7,12 @@
     <title>Dashboard | Flexity Gym</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="../assets/css/header.css">  
+<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
 </head>
 <body>
     <!-- Navigation -->
     <nav>
-        <a href="../index.php" class="logo">Flex<span>ity</span></a>
+        <a href="../index.php" class="logo"><img src="../assets/images/logo/flexity-light.png" alt="Flexity" style="height:28px;width:auto;max-width:100%;vertical-align:middle"></a>
         <div class="nav-links">
             
            <a href="dashboard.php"><i class="fas fa-home"></i> Home</a>

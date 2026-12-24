@@ -90,6 +90,7 @@ function formatNotificationDate($date) {
     <title>Notifications | Flexity Gym</title>
     <link rel="stylesheet" href="../assets/css/notifications.css">
    
+<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
 </head>
 <body>
    <!-- Main Content -->

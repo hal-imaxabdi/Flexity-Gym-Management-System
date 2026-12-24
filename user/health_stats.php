@@ -78,6 +78,7 @@ if (!empty($results)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Health Statistics | Flexity Gym</title>
     <link rel="stylesheet" href="../assets/css/health.css">
+<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
 </head>
 <body>
     <!-- Main Content -->
