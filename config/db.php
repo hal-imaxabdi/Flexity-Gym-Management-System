@@ -44,7 +44,9 @@ if ($area === 'admin' || $area === 'user') {
     if ($opened) session_write_close();
 }
 
-function rupiah($n) { return 'Rp ' . number_format((float)$n, 0, ',', '.'); }
+if (!function_exists('rupiah')) {
+    function rupiah($n) { return 'Rp ' . number_format((float)$n, 0, ',', '.'); }
+}
 
 // One-time switch from dollar demo prices to rupiah
 if ($pdo->query('PRAGMA user_version')->fetchColumn() < 1) {

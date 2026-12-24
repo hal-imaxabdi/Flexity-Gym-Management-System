@@ -1,153 +1,94 @@
 <?php
-require_once '../config/db.php';
-session_start();
-include '../user/header.php';
+require __DIR__ . '/layout.php';
 
-// Check if user is logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../auth/login.php");
-    exit();
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    [$ok, $message] = isset($_POST['cancel']) ? cancel($pdo, $uid, $_POST['cancel']) : book($pdo, $uid, $_POST['book'] ?? 0);
+    done($ok, $message, 'dashboard.php');
 }
 
-$user_id = $_SESSION['user_id'];
+$name = rows('SELECT name FROM users WHERE id = ?', [$uid])[0]['name'] ?? 'Member';
+$plan = current_membership($pdo, $uid);
+$daysLeft = $plan ? (int)(new DateTime('today'))->diff(new DateTime($plan['end_date']))->days : 0;
+$used = $plan ? min(100, max(0, (time() - strtotime($plan['start_date'])) / max(1, strtotime($plan['end_date']) - strtotime($plan['start_date'])) * 100)) : 0;
 
-// Get user bookings
-$bookings = $pdo->prepare("
-    SELECT cb.id, c.class_name, c.date, c.time
-    FROM class_bookings cb
-    JOIN classes c ON cb.class_id = c.id
-    WHERE cb.user_id = ?
-    ORDER BY c.date, c.time
-");
-$bookings->execute([$user_id]);
-$results = $bookings->fetchAll();
+$future = "datetime(c.date || ' ' || c.time) > " . NOW_WIB;
+$mine = rows("SELECT b.id AS booking, c.*, t.name AS trainer FROM class_bookings b JOIN classes c ON c.id = b.class_id
+    LEFT JOIN trainers t ON t.id = c.trainer_id WHERE b.user_id = ? AND $future ORDER BY c.date, c.time", [$uid]);
+$open = rows("SELECT c.*, t.name AS trainer, (SELECT COUNT(*) FROM class_bookings WHERE class_id = c.id) AS taken
+    FROM classes c LEFT JOIN trainers t ON t.id = c.trainer_id
+    WHERE $future AND c.id NOT IN (SELECT class_id FROM class_bookings WHERE user_id = ?) ORDER BY c.date, c.time LIMIT 5", [$uid]);
+$attended = rows("SELECT COUNT(*) AS n FROM class_bookings b JOIN classes c ON c.id = b.class_id WHERE b.user_id = ? AND NOT ($future)", [$uid])[0]['n'];
+$health = array_reverse(rows('SELECT * FROM health_stats WHERE user_id = ? ORDER BY recorded_at DESC, id DESC LIMIT 8', [$uid]));
+$payments = rows('SELECT * FROM payments WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT 4', [$uid]);
 
-/// Get user info
-$user_query = $pdo->prepare("SELECT name FROM users WHERE id = ?");
-$user_query->execute([$user_id]);
-$user = $user_query->fetch();
-
-$name = $user['name'] ?? 'Member';
-// Check for success message
-$success_message = $_SESSION['success_message'] ?? '';
-unset($_SESSION['success_message']);
+$latest = $health ? end($health) : null;
+$change = $latest ? $latest['weight'] - $health[0]['weight'] : 0;
+$points = '';
+if (count($health) > 1) {
+    $w = array_column($health, 'weight');
+    $low = min($w); $range = max(1, max($w) - $low);
+    foreach ($w as $i => $v) $points .= round(5 + $i * 290 / (count($w) - 1), 1) . ',' . round(85 - ($v - $low) / $range * 70, 1) . ' ';
+}
+$next = $mine[0] ?? null;
+$when = fn($c) => date('D, j M · H:i', strtotime($c['date'] . ' ' . $c['time']));
+$token = token();
+page_start('Overview', 'dashboard', 'Hi, ' . explode(' ', $name)[0], date('l, j F Y'));
 ?>
-<!DOCTYPE html> 
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | Flexity Gym</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-        <link rel="stylesheet" href="../assets/css/dashboard.css">
-<link rel="icon" type="image/png" href="../assets/images/logo/favicon.png">
-</head>
-<body>
-   <!-- Image Slider -->
-   <div class="slider-container">
-        <div class="slider-arrow prev" onclick="changeSlide(-1)">
-            <i class="fas fa-chevron-left"></i>
-        </div>
-        <div class="slider">
-            <div class="slide" style="background-image: url('../assets/images/3.jpg');">
-                <div class="slide-content">
-                    <h2>Transform Your Body, Transform Your Life</h2>
-                    <p>Join our expert-led fitness classes designed to help you reach your goals faster.</p>
-                    <a href="book_class.php" class="slider-btn">Book a Class Now</a>
-                </div>
-            </div>
-            <div class="slide" style="background-image: url('../assets/images/2.jpg');">
-                <div class="slide-content">
-                    <h2>Strength Comes From Within</h2>
-                    <p>Our state-of-the-art equipment and personalized training sessions can help you build muscle and confidence.</p>
-                    <a href="health_stats.php" class="slider-btn">Track Your Progress</a>
-                </div>
-            </div>
-            <div class="slide" style="background-image: url('../assets/images/4.jpg');">
-                <div class="slide-content">
-                    <h2>Fitness Is Not a Destination, It's a Way of Life</h2>
-                    <p>Embrace the journey with our supportive community and expert trainers.</p>
-                    <a href="book_class.php" class="slider-btn">Explore Classes</a>
-                </div>
-            </div>
-        </div>
-        <div class="slider-arrow next" onclick="changeSlide(1)">
-            <i class="fas fa-chevron-right"></i>
-        </div>
-        <div class="slider-controls">
-            <div class="slider-dot active" onclick="goToSlide(0)"></div>
-            <div class="slider-dot" onclick="goToSlide(1)"></div>
-            <div class="slider-dot" onclick="goToSlide(2)"></div>
-        </div>
-    </div>
+  <div class="grid">
+    <section class="box hero">
+    <?php if ($next): ?>
+      <p class="sub">Your next class · <span id="count" data-at="<?= $next['date'] . 'T' . $next['time'] ?>+07:00"></span></p>
+      <h2><?= e($next['class_name']) ?></h2>
+      <p><?= $when($next) ?> with <?= e($next['trainer'] ?? 'our team') ?></p>
+      <form method="post" data-ask="Cancel your booking for <?= e($next['class_name']) ?>?" data-yes="Cancel booking" data-no="Keep it"><?= $token ?><button class="btn ghost" name="cancel" value="<?= $next['booking'] ?>">Cancel booking</button></form>
+    <?php else: ?>
+      <h2>Your week is wide open</h2><p>Pick a class and it will show up here.</p><a class="btn" href="book_class.php">Browse classes</a>
+    <?php endif; ?>
+    </section>
 
-    <!-- Main Content -->
-    <div class="container">
-        <div class="page-header">
-            <h2>Welcome, <?= htmlspecialchars($name) ?></h2>
-            <p>Manage your fitness journey</p>
-        </div>
+    <section class="box plan">
+    <?php if ($plan): ?>
+      <div><h2><?= e($plan['plan']) ?> membership</h2><p class="big"><span data-num="<?= $daysLeft ?>"><?= $daysLeft ?></span><small>days left</small></p></div>
+      <div><div class="bar"><i style="width:<?= round($used) ?>%"></i></div><p class="sub">Ends <?= date('j F Y', strtotime($plan['end_date'])) ?></p></div>
+      <a class="btn" href="payments.php">Renew or change plan</a>
+    <?php else: ?>
+      <div><h2>No active membership</h2><p class="sub">Choose a plan to start booking classes.</p></div><a class="btn" href="payments.php">See plans</a>
+    <?php endif; ?>
+    </section>
 
-        <?php if (!empty($success_message)): ?>
-            <div class="alert alert-success">
-                <p><?= $success_message ?></p>
-            </div>
-        <?php endif; ?>
-
-        <div class="card">
-            <h3><i class="fas fa-calendar-check"></i> My Upcoming Classes</h3>
-            <?php if ($results): ?>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Class</th>
-                            <th>Date</th>
-                            <th>Time</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($results as $r): ?>
-                            <tr>
-                                <td><?= htmlspecialchars($r['class_name']) ?></td>
-                                <td><?= date('F j, Y', strtotime($r['date'])) ?></td>
-                                <td><?= date('g:i A', strtotime($r['time'])) ?></td>
-                                <td>
-                                    <a href="book_class.php?booking_id=<?= $r['id'] ?>" class="btn btn-danger" data-confirm="Are you sure you want to cancel this class?">Cancel</a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            <?php else: ?>
-                <div class="no-data">
-                    <p>You don't have any upcoming classes.</p>
-                    <a href="book_class.php" class="btn btn-primary">Book a Class</a>
-                </div>
-            <?php endif; ?>
+    <section class="box wide">
+      <h2>Book a class</h2>
+      <?php foreach ($open as $c): $left = max(0, SEATS - $c['taken']); ?>
+        <div class="row"><div><strong><?= e($c['class_name']) ?></strong><span class="sub"><?= $when($c) ?> · <?= e($c['trainer'] ?? 'Staff') ?> · <?= $left ?> seats left</span></div>
+          <?php if ($left): ?><form method="post"><?= $token ?><button class="btn" name="book" value="<?= $c['id'] ?>">Book</button></form><?php else: ?><span class="sub">Full</span><?php endif; ?>
         </div>
+      <?php endforeach; if (!$open): ?><p class="sub">No new classes are scheduled yet.</p><?php endif; ?>
+    </section>
 
-        <div class="dashboard-actions">
-            <div class="action-grid">
-                <a href="book_class.php" class="card">
-                    <i class="fas fa-dumbbell"></i>
-                    <h3>Book a Class</h3>
-                    <p>Browse and reserve your spot in our fitness classes.</p>
-                </a>
-                
-                <a href="health_stats.php" class="card">
-                    <i class="fas fa-chart-line"></i>
-                    <h3>Health Statistics</h3>
-                    <p>Track your fitness progress and health metrics.</p>
-                </a>
-                <a href="payments.php" class="card">
-                    <i class="fas fa-credit-card"></i>
-                    <h3>Payment History</h3>
-                    <p>View your payment records and membership details.</p>
-                </a>
-            </div>
-        </div>
-    </div>
- <?php
-include '../user/footer.php';
-?>
+    <section class="box">
+      <h2>Weight</h2>
+      <?php if ($latest): ?>
+        <p class="big"><?= number_format($latest['weight'], 1) ?><small>kg</small></p>
+        <p class="sub"><?= count($health) > 1 ? ($change > 0 ? '+' : '') . number_format($change, 1) . ' kg over your last ' . count($health) . ' entries' : 'Add one more entry to see a trend' ?></p>
+        <?php if ($points): ?><svg viewBox="0 0 300 100" width="100%" height="100" preserveAspectRatio="none" role="img" aria-label="Weight trend"><polyline points="<?= trim($points) ?>"/></svg><?php endif; ?>
+        <div class="stats"><div><strong><?= number_format($latest['bmi'], 1) ?></strong><span class="sub">BMI</span></div><div><strong><?= (int)$latest['heart_rate'] ?></strong><span class="sub">Heart rate</span></div><div><strong><?= $attended ?></strong><span class="sub">Past bookings</span></div></div>
+      <?php else: ?><p class="sub">No measurements yet.</p><?php endif; ?>
+      <p style="margin-top:16px"><a class="btn" href="health_stats.php">Log today’s numbers</a></p>
+    </section>
+
+    <section class="box wide">
+      <h2>Upcoming bookings</h2>
+      <?php foreach ($mine as $c): ?>
+        <div class="row"><div><strong><?= e($c['class_name']) ?></strong><span class="sub"><?= $when($c) ?></span></div>
+          <form method="post" data-ask="Cancel your booking for <?= e($c['class_name']) ?>?" data-yes="Cancel booking" data-no="Keep it"><?= $token ?><button class="btn" name="cancel" value="<?= $c['booking'] ?>">Cancel</button></form></div>
+      <?php endforeach; if (!$mine): ?><p class="sub">Nothing booked yet.</p><?php endif; ?>
+    </section>
+
+    <section class="box">
+      <h2>Recent payments</h2>
+      <?php foreach ($payments as $p): ?>
+        <div class="row"><div><strong><?= rupiah($p['amount']) ?></strong><span class="sub"><?= date('j M Y', strtotime($p['date'])) ?></span></div><span class="sub"><?= e(ucfirst($p['status'])) ?></span></div>
+      <?php endforeach; if (!$payments): ?><p class="sub">No payments yet.</p><?php endif; ?>
+    </section>
+  </div>
+<?php page_end();
