@@ -1,125 +1,71 @@
 # Flexity Gym Management System
 
-A web-based gym management system built with PHP and MySQL.
+A gym management web app with separate member and admin portals, built with PHP 8.3 and SQLite.
 
-The project was created to practice full-stack web development, database design, authentication, and role-based access control. Members can manage bookings, memberships, and health records through a self-service portal, while administrators can manage users, trainers, classes, and payments from a separate dashboard.
+**Live demo:** _add your link here_
 
-**Tech stack:** PHP, MySQL (PDO), HTML, CSS, JavaScript
+**Tech stack:** PHP 8.3, SQLite (PDO), HTML, CSS, JavaScript, Apache, Docker
 
 ---
 
 ## Screenshots
 
-A few pages from the member and admin side of the application.
-
-|                                                     |                                             |
-| --------------------------------------------------- | ------------------------------------------- |
-| ![Landing page](screenshots/land.png)       | ![Login](screenshots/log-user.png)             |
-| ![Member dashboard](screenshots/user-dashboard.png)      | ![Book a class](screenshots/class.png) |
-| ![Admin dashboard](screenshots/admin-dashboard.png) | ![Health](screenshots/health.png)       |
+| | |
+| --- | --- |
+| ![Landing page](screenshots/land.png) | ![Login](screenshots/log-user.png) |
+| ![Member dashboard](screenshots/user-dashboard.png) | ![Book a class](screenshots/class.png) |
+| ![Admin dashboard](screenshots/admin-dashboard.png) | ![Health](screenshots/health.png) |
 
 ---
 
 ## Features
 
-### Member Features
+**Members:** register and log in, book classes, buy and renew memberships, view payments, track health metrics, receive notifications, update their profile.
 
-* Register and log in
-* Browse and book fitness classes
-* View upcoming bookings
-* Purchase and renew memberships
-* View payment history
-* Track health metrics such as weight, BMI, and heart rate
-* Receive notifications
-* Update profile information
-
-### Admin Features
-
-* Manage members and trainers
-* Create and manage classes
-* Track memberships and payments
-* Send notifications to members
-* View dashboard statistics and activity
+**Admins:** manage members, trainers and classes, record payments, send notifications, view dashboard statistics.
 
 ---
 
-## Technical Concepts
+## Engineering Highlights
 
-* Authentication using PHP sessions and bcrypt password hashing
-* Role-based access control for members and administrators
-* Relational database design with foreign keys
-* CRUD operations across multiple modules
-* PDO prepared statements for database access
-* Transaction handling for membership and payment workflows
-* Docker support for local development
+* Bcrypt password hashing and session ID regeneration on login
+* Role-based access control on every member and admin page
+* CSRF tokens on POST forms, prepared statements and output escaping
+* Server-side booking rules, with a locking transaction so the last seat cannot be sold twice
+* Automated booking-rule tests, run in GitHub Actions
 
----
-
-## Project Structure
-
-```text
-admin/      Admin dashboard and management pages
-auth/       Login, registration, and logout
-assets/     CSS, JavaScript, and images
-config/     Database configuration
-user/       Member-facing functionality
-database/   Schema and demo data
-index.php   Public landing page
-```
+Payments are simulated. No real money is processed.
 
 ---
 
 ## Getting Started
 
-### Using XAMPP
+```bash
+docker compose up -d --build
+```
 
-1. Install XAMPP and start Apache and MySQL.
-2. Place the project inside the `htdocs` folder.
-3. Create a database and run `database/schema.sql`.
-4. Optionally import `database/demo_data.sql`.
-5. Open the project through your browser.
+Visit http://localhost:8080. Demo data is created on first run.
 
-### Using Docker
+Run the tests (needs PHP with pdo_sqlite and mbstring):
 
 ```bash
-docker compose up -d
+php tests/booking_test.php
 ```
 
-Then visit:
+### Demo accounts
 
-```text
-http://localhost:8080
-```
+| Role | Email | Password |
+| --- | --- | --- |
+| Member | test_user_02@flexitytest.com | Test1234! |
+| Admin | admin@flexitygym.com | Admin123! |
 
----
-
-## What I Learned
-
-Building this project helped me understand how larger web applications are structured around users, permissions, and database relationships.
-
-Some of the areas I spent the most time on were:
-
-* Designing relationships between memberships, bookings, payments, and users
-* Implementing authentication and role-based access control
-* Using transactions to keep related database operations consistent
-* Organizing a project with separate member and admin workflows
-* Making the application easier to run in different environments using Docker
-
-One issue I discovered during development was that authentication alone does not guarantee authorization. While the application separates member and admin accounts, some admin pages still need stronger access checks. Identifying gaps like this was a useful reminder that security often comes from reviewing assumptions rather than only adding features.
+Set `ADMIN_PASSWORD` before the first run to change the admin password.
 
 ---
 
 ## Future Improvements
 
-* Enforce authorization checks on every admin page
-* Add CSRF protection to forms
-* Add login rate limiting
-* Add pagination for large datasets
-* Improve code reuse across pages
-* Add automated tests for critical workflows
-
----
-
-## License
-
-This project was built as an academic project.
+* Login rate limiting
+* Pagination for large lists
+* A persistent hosted database
+* Payment gateway in sandbox mode

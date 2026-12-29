@@ -5,7 +5,7 @@ services:
       - "8080:80"
     environment:
       DB_PATH: /var/flexity/flexity.sqlite
-      ADMIN_KEY: ${ADMIN_KEY:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
       - .:/var/www/html
       - flexity_data:/var/flexity

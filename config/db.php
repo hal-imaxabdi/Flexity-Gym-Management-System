@@ -26,8 +26,14 @@ if (!$pdo->query("SELECT 1 FROM sqlite_master WHERE name='users'")->fetch()) {
         $sql = str_replace('INSERT IGNORE', 'INSERT OR IGNORE', $sql);
         $pdo->exec($sql);
     }
-    // Move the demo classes forward 26 weeks so some are upcoming
-    $pdo->exec("UPDATE classes SET date = date(date, '+182 days')");
+    // Move the demo classes by whole weeks (weekdays stay the same) so they start about today
+    $first = $pdo->query('SELECT MIN(date) FROM classes')->fetchColumn();
+    $weeks = (int)floor((strtotime(date('Y-m-d')) - strtotime($first)) / 604800);
+    $pdo->prepare('UPDATE classes SET date = date(date, ?)')->execute([sprintf('%+d days', $weeks * 7)]);
+    // A public deployment can replace the published demo admin password
+    if ($adminPass = getenv('ADMIN_PASSWORD')) {
+        $pdo->prepare("UPDATE users SET password = ? WHERE role = 'admin'")->execute([password_hash($adminPass, PASSWORD_DEFAULT)]);
+    }
     $pdo->commit();
 }
 
