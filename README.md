@@ -49,17 +49,13 @@ Two members press **Book** when one seat is left. If each request checks availab
 
 Flexity starts an SQLite `BEGIN IMMEDIATE` transaction before counting seats. It takes the write lock up front, so a second booking must wait and then sees the updated count.
 
-```mermaid
-flowchart TD
-    A([Book request]) --> B{Active plan that<br>includes classes?}
-    B -- No --> X([Refused with a reason])
-    B -- Yes --> C[BEGIN IMMEDIATE<br>take the write lock]
-    C --> D{Class in the future and<br>within membership?}
-    D -- No --> R[COMMIT without saving]
-    D -- Yes --> E{No clash and fewer<br>than 30 booked?}
-    E -- No --> R
-    E -- Yes --> F[Save booking] --> G([COMMIT: booked])
-    R --> X
+```text
+1. Member presses Book
+2. Does their plan include classes?        No  ->  Refused
+3. Lock the database (BEGIN IMMEDIATE)
+4. Is the class upcoming and covered?      No  ->  Refused
+5. No time clash and a seat left?          No  ->  Refused
+6. Save the booking and COMMIT             ->      Booked
 ```
 
 | Scenario | Result |
@@ -99,12 +95,20 @@ These scenarios are covered by [`booking_test.php`](tests/booking_test.php). The
 
 ## Engineering
 
-```mermaid
-flowchart LR
-    A[Browser] -->|HTTP requests| B[PHP on Apache]
-    B --> C[Session, role<br>and CSRF checks]
-    C --> D[Member and staff pages<br>booking and membership rules]
-    D -->|PDO| E[(SQLite)]
+```text
+Browser
+   |
+   v
+PHP on Apache
+   |
+   v
+Session, role and CSRF checks
+   |
+   v
+Member and staff pages (booking and membership rules)
+   |
+   v
+SQLite database
 ```
 
 | Concern | Implementation |
@@ -149,5 +153,3 @@ docker compose run --rm app php tests/booking_test.php
 - Lists are not paginated; staff payments show the latest 100.
 - A changed or removed staff role takes effect only after that session ends.
 - No payment gateway is connected.
-
-
