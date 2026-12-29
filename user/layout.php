@@ -88,6 +88,7 @@ input:focus{border-color:var(--red)} table{width:100%;border-collapse:collapse} 
 dialog{margin:auto;border:0;border-radius:20px;padding:26px;width:min(400px,92vw);box-shadow:0 30px 80px #0006}
 dialog::backdrop{background:#000a} dialog p{font-size:16px;font-weight:600;margin-bottom:20px} dialog div{display:flex;gap:10px;justify-content:flex-end}
 .btn.plain{background:#efeff2;color:var(--ink)}
+@media(max-width:760px){aside{gap:0}aside a{flex:1;min-width:0;padding:7px 0;font-size:10px}aside .out{margin:0}}
 </style>
 </head>
 <body>

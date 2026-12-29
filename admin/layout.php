@@ -118,6 +118,7 @@ aside{inset:auto 0 0 0;width:auto;flex-direction:row;padding:6px;overflow-x:auto
 aside img,aside .who{display:none} aside a{flex-direction:column;gap:2px;font-size:11px;padding:7px 9px} aside .out{margin:0}
 main{margin:0;padding:18px 14px 90px}
 .figures{grid-template-columns:1fr;gap:10px} .figures div+div{border:0;padding:0}}
+@media(max-width:760px){aside{gap:0}aside a{flex:1;min-width:0;padding:7px 0;font-size:10px}aside .out{margin:0}}
 </style>
 </head>
 <body>
