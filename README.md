@@ -1,71 +1,52 @@
-# Flexity Gym Management System
+# Flexity: Gym Management System
 
-A gym management web app with separate member and admin portals, built with PHP 8.3 and SQLite.
+A full-stack web app where members book classes and manage memberships, and staff run the gym from one dashboard.
 
-**Live demo:** _add your link here_
-
-**Tech stack:** PHP 8.3, SQLite (PDO), HTML, CSS, JavaScript, Apache, Docker
-
----
-
-## Screenshots
-
-| | |
-| --- | --- |
-| ![Landing page](screenshots/land.png) | ![Login](screenshots/log-user.png) |
-| ![Member dashboard](screenshots/user-dashboard.png) | ![Book a class](screenshots/class.png) |
-| ![Admin dashboard](screenshots/admin-dashboard.png) | ![Health](screenshots/health.png) |
-
----
-
-## Features
-
-**Members:** register and log in, book classes, buy and renew memberships, view payments, track health metrics, receive notifications, update their profile.
-
-**Admins:** manage members, trainers and classes, record payments, send notifications, view dashboard statistics.
-
----
-
-## Engineering Highlights
-
-* Bcrypt password hashing and session ID regeneration on login
-* Role-based access control on every member and admin page
-* CSRF tokens on POST forms, prepared statements and output escaping
-* Server-side booking rules, with a locking transaction so the last seat cannot be sold twice
-* Automated booking-rule tests, run in GitHub Actions
-
-Payments are simulated. No real money is processed.
-
----
-
-## Getting Started
-
-```bash
-docker compose up -d --build
-```
-
-Visit http://localhost:8080. Demo data is created on first run.
-
-Run the tests (needs PHP with pdo_sqlite and mbstring):
-
-```bash
-php tests/booking_test.php
-```
-
-### Demo accounts
+**[Live demo](https://flexity-gym-management-system.onrender.com/)** (free hosting, so the first load can take about a minute)
 
 | Role | Email | Password |
 | --- | --- | --- |
 | Member | test_user_02@flexitytest.com | Test1234! |
-| Admin | admin@flexitygym.com | Admin123! |
+| Admin (Staff login) | admin@flexitygym.com | Admin123! |
 
-Set `ADMIN_PASSWORD` before the first run to change the admin password.
+![Landing page](screenshots/land.png)
 
----
+## What it does
 
-## Future Improvements
+| Members | Staff |
+| --- | --- |
+| Book and cancel classes | Schedule weekly classes and view rosters |
+| Buy and renew plans (simulated payment) | Record desk payments and track their status |
+| Log weight, BMI and heart rate | Manage members and trainers |
+| Read alerts from the gym | Message groups of members |
 
-* Login rate limiting
-* Pagination for large lists
-* A persistent hosted database
-* Payment gateway in sandbox mode
+## Engineering decisions
+
+- **No overbooking:** booking runs inside `BEGIN IMMEDIATE`, so two people cannot take the last seat.
+- **Server is the source of truth:** the browser sends only a plan or class ID. Prices and rules come from the database.
+- **Security basics:** bcrypt hashing, session ID regeneration, role checks, CSRF tokens, prepared statements and output escaping.
+- **Tested:** booking rules run automatically in GitHub Actions.
+- **Portable:** one Dockerfile, with SQLite so there is no database server to set up.
+
+**Stack:** PHP 8.3, SQLite, JavaScript, CSS, Apache, Docker, Lenis, GSAP
+
+## Screenshots
+
+| Member | Staff |
+| --- | --- |
+| ![Dashboard](screenshots/user-dashboard.png) | ![Overview](screenshots/admin-dashboard.png) |
+| ![Classes](screenshots/class.png) | ![Manage classes](screenshots/admin-classes.png) |
+| ![Membership](screenshots/payments.png) | ![Payments](screenshots/admin-payments.png) |
+
+## Run it
+
+```bash
+docker compose up -d --build   # http://localhost:8080
+php tests/booking_test.php     # needs PHP with pdo_sqlite
+```
+
+## Limits and next steps
+
+- The free host resets demo data when it restarts; a persistent database is next.
+- Login rate limiting and pagination.
+- A payment gateway in sandbox mode.

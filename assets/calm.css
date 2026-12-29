@@ -1,0 +1,17 @@
+.c-wrap{max-width:760px}
+.c-wrap h2{margin:34px 0 8px;font-size:16px}
+.c-days{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px}
+.c-days a{flex:none;min-width:64px;text-align:center;padding:10px 12px;border-radius:14px;background:#fff;color:#62626a;font-size:12px}
+.c-days a b{display:block;font-size:20px;color:#0d0d0f}
+.c-days a.on{background:#0d0d0f;color:#c9c9cf}.c-days a.on b{color:#fff}
+.c-list{background:#fff;border-radius:20px;padding:4px 24px}
+.c-item{display:flex;align-items:center;gap:20px;padding:20px 0;border-top:1px solid #eee;flex-wrap:wrap}
+.c-item:first-child{border-top:0}
+.c-time{width:52px;font-weight:800;font-size:16px}
+.c-main{flex:1;min-width:150px}.c-main strong{display:block;font-size:15px}
+.c-main span,.c-muted{color:#6b6e76;font-size:13px}
+.c-wrap .btn.soft{background:#f2f2f4;color:#0d0d0f;border:0}
+.c-wrap .btn.soft:hover{background:#0d0d0f;color:#fff}
+.c-wrap summary{cursor:pointer;font-weight:600;padding:14px 0}
+.c-wrap details{margin-top:18px}
+.c-amount{font-weight:800;text-align:right;min-width:110px}

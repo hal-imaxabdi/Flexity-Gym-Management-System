@@ -95,20 +95,25 @@ $past = ($_GET['when'] ?? '') === 'past';
 $list = rows($base . ($past ? "NOT ($upcomingSql) ORDER BY c.date DESC, c.time DESC LIMIT 60" : "$upcomingSql ORDER BY c.date, c.time"));
 $days = [];
 foreach ($list as $c) $days[$c['date']][] = $c;
+$day = is_string($_GET['day'] ?? null) && isset($days[$_GET['day']]) ? $_GET['day'] : (array_key_first($days) ?? '');
+$q = $past ? 'when=past&' : '';
 page_start('classes', 'Classes', '<a class="btn" href="admin_classes.php?new=1">Add class</a>'); ?>
-<nav class="tabs" style="margin-bottom:16px"><a href="admin_classes.php" class="<?= $past ? '' : 'on' ?>">Upcoming</a><a href="?when=past" class="<?= $past ? 'on' : '' ?>">Past</a></nav>
-<?php foreach ($days as $date => $classes): ?>
-  <section class="box"><h2><?= day($date, 'l j F') ?></h2>
-    <?php foreach ($classes as $c): ?>
-      <div class="row" style="margin-top:8px">
-        <span class="when"><?= day($c['time'], 'H:i') ?></span>
-        <span class="grow"><strong><?= e($c['class_name']) ?></strong><span class="sub small"><?= e($c['trainer'] ?: 'No trainer yet') ?></span></span>
-        <?= seats($c['booked']) ?>
-        <span class="actions"><a class="btn line sm" href="?roster=<?= $c['id'] ?>">Who’s coming</a>
-          <?php if (!$past): ?><a class="btn line sm" href="?edit=<?= $c['id'] ?>">Edit</a>
-          <form method="post" data-ask="Cancel <?= e($c['class_name']) ?> on <?= day($c['date'], 'j F') ?>? <?= $c['booked'] ?> booked members will be told." data-yes="Cancel class"><?= token() ?><input type="hidden" name="id" value="<?= $c['id'] ?>"><button class="btn line sm" name="do" value="delete">Cancel class</button></form><?php endif; ?></span>
-      </div>
-    <?php endforeach; ?>
-  </section>
-<?php endforeach; if (!$days): ?><section class="box"><p class="sub"><?= $past ? 'No past classes.' : 'No upcoming classes. Use Add class to schedule one.' ?></p></section><?php endif; ?>
+<link rel="stylesheet" href="../assets/calm.css">
+<div class="c-wrap">
+<nav class="tabs" style="margin-bottom:14px"><a href="admin_classes.php" class="<?= $past ? '' : 'on' ?>">Upcoming</a><a href="?when=past" class="<?= $past ? 'on' : '' ?>">Past</a></nav>
+<nav class="c-days" aria-label="Choose a day">
+  <?php foreach (array_slice(array_keys($days), 0, 14) as $d): ?><a href="?<?= $q ?>day=<?= $d ?>" class="<?= $d === $day ? 'on' : '' ?>"><?= day($d, 'D') ?><b><?= day($d, 'j') ?></b><?= day($d, 'M') ?></a><?php endforeach; ?>
+</nav>
+<div class="c-list">
+  <?php foreach ($days[$day] ?? [] as $c): ?>
+    <div class="c-item">
+      <span class="c-time"><?= day($c['time'], 'H:i') ?></span>
+      <div class="c-main"><strong><?= e($c['class_name']) ?></strong><span><?= e($c['trainer'] ?: 'No trainer yet') ?>, <?= (int)$c['booked'] ?> of <?= SEATS ?> booked</span></div>
+      <a class="btn soft" href="?roster=<?= $c['id'] ?>">Who’s coming</a>
+      <?php if (!$past): ?><a class="btn soft" href="?edit=<?= $c['id'] ?>">Edit</a>
+      <form method="post" data-ask="Cancel <?= e($c['class_name']) ?>? <?= (int)$c['booked'] ?> booked members will be told." data-yes="Cancel class"><?= token() ?><input type="hidden" name="id" value="<?= $c['id'] ?>"><button class="btn soft" name="do" value="delete">Cancel class</button></form><?php endif; ?>
+    </div>
+  <?php endforeach; if (!$days): ?><p class="c-item c-muted"><?= $past ? 'No past classes.' : 'No upcoming classes. Use Add class to schedule one.' ?></p><?php endif; ?>
+</div>
+</div>
 <?php page_end();

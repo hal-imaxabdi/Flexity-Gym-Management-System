@@ -166,6 +166,7 @@ if (window.gsap && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   });
 }
 </script>
+<script src="../assets/smooth.js"></script>
 </body>
 </html>
 <?php }
